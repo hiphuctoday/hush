@@ -89,6 +89,6 @@ var
 begin
   if (CurUninstallStep = usUninstall)
     and RegQueryStringValue(HKCU, RunKey, 'Hush', Command)
-    and (CompareText(Command, AddQuotes(ExpandConstant('{app}\hush.exe'))) = 0) then
+    and (CompareText(Command, '"' + ExpandConstant('{app}\hush.exe') + '"') = 0) then
     RegDeleteValue(HKCU, RunKey, 'Hush');
 end;

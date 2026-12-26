@@ -40,6 +40,8 @@ Name: "{autodesktop}\Hush"; Filename: "{app}\hush.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\hush.exe"; Description: "{cm:LaunchProgram,Hush}"; Flags: nowait postinstall skipifsilent
+; The app updates itself with /SILENT /RELAUNCH=1 and expects to be reopened.
+Filename: "{app}\hush.exe"; Flags: nowait; Check: IsUpdate
 
 ; Uninstalling keeps the hotkey saved in %APPDATA%\Hush.
 
@@ -64,6 +66,11 @@ begin
     Sleep(100);
   end;
   Result := not CheckForMutexes('Local\HushValorantMute');
+end;
+
+function IsUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:RELAUNCH|0}') = '1');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

@@ -77,8 +77,11 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          function Invoke-Setup($file) {
-            $process = Start-Process $file '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER' -Wait -PassThru
+          function Invoke-Setup($file, $extra) {
+            $arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER $extra"
+            $process = Start-Process $file $arguments -PassThru
+            # Not -Wait, which would also wait for an app that the setup opens.
+            $process.WaitForExit()
             if ($process.ExitCode) { throw "$file failed with $($process.ExitCode)" }
           }
           $app = "$env:LOCALAPPDATA\Programs\Hush"
@@ -86,14 +89,23 @@ jobs:
           foreach ($file in 'hush.exe', 'LICENSE.txt', 'THIRD-PARTY-LICENSES.html') {
             if (-not (Test-Path "$app\$file")) { throw "$file was not installed" }
           }
+          if (Get-Process hush -ErrorAction Ignore) { throw "A normal silent install opened the app" }
+          # The way the app updates itself: install over the running app, then open it again.
+          $old = Start-Process "$app\hush.exe" -PassThru
+          Start-Sleep 3
+          if ($old.HasExited) { throw "hush.exe did not keep running" }
+          Invoke-Setup "dist\Hush-Setup-$env:VERSION.exe" '/RELAUNCH=1'
+          if (-not $old.HasExited) { throw "The update did not close the old version" }
+          Start-Sleep 3
+          $hush = Get-Process hush -ErrorAction Ignore
+          if (-not $hush) { throw "The app was not opened again after an update" }
           # Uninstall while Hush runs and starts with Windows: both must be cleaned up.
           $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
           if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
           Set-ItemProperty $run Hush "`"$app\hush.exe`""
-          $hush = Start-Process "$app\hush.exe" -PassThru
-          Start-Sleep 3
-          if ($hush.HasExited) { throw "hush.exe did not keep running" }
           Invoke-Setup "$app\unins000.exe"
+          # The uninstaller hands over to a copy of itself and returns early.
+          for ($i = 0; (Test-Path "$app\hush.exe") -and $i -lt 30; $i++) { Start-Sleep 1 }
           if (-not $hush.HasExited) { throw "Hush was not closed" }
           if (Test-Path "$app\hush.exe") { throw "hush.exe was left behind" }
           if ((Get-Item $run).GetValue("Hush")) { throw "The startup entry was left behind" }

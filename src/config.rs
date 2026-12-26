@@ -1,4 +1,4 @@
-//! The saved hotkey, and the "Start with Windows" setting.
+//! The saved settings, and "Start with Windows".
 
 use crate::hotkey::Hotkey;
 use std::path::PathBuf;
@@ -12,31 +12,60 @@ use windows::core::{HSTRING, PCWSTR, Result, w};
 const RUN_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
 const RUN_VALUE: PCWSTR = w!("Hush");
 
-fn path() -> Option<PathBuf> {
-    Some(PathBuf::from(env::var_os("APPDATA")?).join("Hush").join("config.txt"))
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Config {
+    pub hotkey: Hotkey,
+    pub check_for_updates: bool,
 }
 
-/// The saved hotkey, or F8 if none is saved. `Err` means the file has a bad value.
-pub fn load() -> std::result::Result<Hotkey, &'static str> {
-    match path().and_then(|p| fs::read_to_string(p).ok()) {
-        Some(text) => parse(&text),
-        None => Ok(Hotkey::default()),
+impl Default for Config {
+    fn default() -> Self {
+        Self { hotkey: Hotkey::default(), check_for_updates: true }
     }
 }
 
-fn parse(text: &str) -> std::result::Result<Hotkey, &'static str> {
-    text.lines()
-        .filter_map(|line| line.split_once('='))
-        .find(|(name, _)| name.trim() == "hotkey")
-        .map_or(Ok(Hotkey::default()), |(_, value)| value.parse())
+/// Where Hush keeps its files.
+pub fn folder() -> Option<PathBuf> {
+    Some(PathBuf::from(env::var_os("APPDATA")?).join("Hush"))
 }
 
-pub fn save(hotkey: Hotkey) -> io::Result<()> {
+fn path() -> Option<PathBuf> {
+    Some(folder()?.join("config.txt"))
+}
+
+/// The saved settings, and whether the saved hotkey was valid.
+pub fn load() -> (Config, bool) {
+    let text = path().and_then(|p| fs::read_to_string(p).ok());
+    parse(&text.unwrap_or_default())
+}
+
+fn parse(text: &str) -> (Config, bool) {
+    let mut config = Config::default();
+    let mut valid = true;
+    for (name, value) in text.lines().filter_map(|line| line.split_once('=')) {
+        match name.trim() {
+            "hotkey" => match value.parse() {
+                Ok(hotkey) => config.hotkey = hotkey,
+                Err(_) => valid = false,
+            },
+            "check_for_updates" => config.check_for_updates = value.trim() != "no",
+            _ => {}
+        }
+    }
+    (config, valid)
+}
+
+fn format(config: Config) -> String {
+    let updates = if config.check_for_updates { "yes" } else { "no" };
+    format!("hotkey={}\ncheck_for_updates={updates}\n", config.hotkey)
+}
+
+pub fn save(config: Config) -> io::Result<()> {
     let path = path().ok_or(io::ErrorKind::NotFound)?;
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
-    fs::write(path, format!("hotkey={hotkey}\n"))
+    fs::write(path, format(config))
 }
 
 fn run_command() -> Option<String> {
@@ -88,14 +117,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_hotkey() {
-        assert_eq!(parse("hotkey=Ctrl+Alt+M\r\n").unwrap().to_string(), "Ctrl+Alt+M");
-        assert_eq!(parse("other=1\nhotkey = F9").unwrap().to_string(), "F9");
+    fn round_trips() {
+        let config = Config { hotkey: "Ctrl+Alt+M".parse().unwrap(), check_for_updates: false };
+        assert_eq!(parse(&format(config)), (config, true));
+        assert_eq!(parse(&format(Config::default())), (Config::default(), true));
     }
 
     #[test]
-    fn defaults_or_reports_bad_values() {
-        assert_eq!(parse(""), Ok(Hotkey::default()));
-        assert!(parse("hotkey=banana").is_err());
+    fn reads_files_from_version_0_1() {
+        let (config, valid) = parse("hotkey=F9\r\n");
+        assert_eq!((config.hotkey.to_string().as_str(), valid), ("F9", true));
+        assert!(config.check_for_updates);
+    }
+
+    #[test]
+    fn a_bad_hotkey_keeps_the_other_settings() {
+        let (config, valid) = parse("hotkey=banana\ncheck_for_updates = no");
+        assert_eq!((config.hotkey, config.check_for_updates), (Hotkey::default(), false));
+        assert!(!valid);
+        assert_eq!(parse(""), (Config::default(), true));
     }
 }

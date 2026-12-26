@@ -44,6 +44,11 @@ pub fn set_muted(exe: &str, muted: bool) -> Result<()> {
     result
 }
 
+/// Whether the app is open, with or without sound.
+pub fn is_running(exe: &str) -> bool {
+    process_ids(exe).is_ok_and(|pids| !pids.is_empty())
+}
+
 fn all_muted(states: &[bool]) -> Option<bool> {
     (!states.is_empty()).then(|| states.iter().all(|m| *m))
 }
@@ -137,6 +142,7 @@ mod tests {
     fn missing_app_has_no_state() {
         assert_eq!(is_muted("no-such-app-hush.exe").unwrap(), None);
         assert_eq!(toggle("no-such-app-hush.exe").unwrap(), None);
+        assert!(!is_running("no-such-app-hush.exe"));
     }
 
     /// Not a real test: the body of the helper process started below.

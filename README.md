@@ -23,9 +23,16 @@ Click the icon to:
 - mute or unmute
 - change the hotkey
 - start Hush with Windows
+- check for updates
 - quit (this also unmutes Valorant if Hush muted it)
 
 While Hush runs, other programs don't receive the hotkey, so pick a key you don't use in game. The key is saved in `%APPDATA%\Hush\config.txt`.
+
+## Updates
+
+Once a day, Hush asks GitHub whether there is a new version, and tells you if so. It waits while Valorant is open. It only updates when you choose **Update to version ...** in its menu; Hush then restarts, which unmutes Valorant. To stop the daily check, turn off **Check automatically** in the menu.
+
+Version 0.1.0 can't update itself. Download the newer installer once by hand.
 
 ## Is it allowed by Riot?
 
@@ -36,7 +43,7 @@ Riot has not approved Hush, so use it at your own risk. The risk looks low, but 
 
 To be certain, ask Riot Player Support.
 
-Hush uses the same per-app mute as the Windows volume mixer. It does not open the game's process, read its memory, draw over it, send input, use a keyboard hook, need administrator rights, or use the network. Please keep it that way when changing the code.
+Hush uses the same per-app mute as the Windows volume mixer. It does not open the game's process, read its memory, draw over it, send input, use a keyboard hook, or need administrator rights. It uses the network only to check GitHub for updates and download them. Please keep it that way when changing the code.
 
 ## Troubleshooting
 

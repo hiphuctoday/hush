@@ -25,11 +25,24 @@ use windows::core::{HSTRING, PCWSTR, Result, w};
 pub const WM_TRAY: u32 = WM_APP + 1;
 /// Sent to the main window when a new key is picked. `wparam` is a packed `Hotkey`.
 pub const WM_HOTKEY_PICKED: u32 = WM_APP + 2;
+/// Sent to the main window when checking for or downloading an update has ended.
+pub const WM_UPDATE: u32 = WM_APP + 3;
 
 pub const CMD_TOGGLE: i32 = 1;
 pub const CMD_HOTKEY: i32 = 2;
 pub const CMD_STARTUP: i32 = 3;
 pub const CMD_QUIT: i32 = 4;
+pub const CMD_UPDATE: i32 = 5;
+pub const CMD_AUTO_UPDATE: i32 = 6;
+
+pub struct Menu<'a> {
+    pub muted: bool,
+    pub hotkey: &'a str,
+    pub startup: bool,
+    /// Text of the update item, and whether it can be clicked.
+    pub update: (&'a str, bool),
+    pub auto_update: bool,
+}
 
 pub struct Tray {
     hwnd: HWND,
@@ -89,9 +102,12 @@ fn copy_text(buffer: &mut [u16], text: &str) {
 }
 
 /// Shows the menu at the cursor and returns the chosen `CMD_*`, or 0.
-pub fn show_menu(hwnd: HWND, muted: bool, hotkey: &str, startup: bool) -> Result<i32> {
-    let toggle = if muted { "Unmute Valorant" } else { "Mute Valorant" };
-    let checked = if startup { MF_CHECKED } else { MF_UNCHECKED };
+pub fn show_menu(hwnd: HWND, items: &Menu) -> Result<i32> {
+    let toggle = if items.muted { "Unmute Valorant" } else { "Mute Valorant" };
+    let hotkey = items.hotkey;
+    let checked = |on| if on { MF_CHECKED } else { MF_UNCHECKED };
+    let (update, clickable) = items.update;
+    let enabled = if clickable { MF_ENABLED } else { MF_GRAYED };
     unsafe {
         let menu = CreatePopupMenu()?;
         let add = |flags, id: i32, text: &str| {
@@ -99,7 +115,10 @@ pub fn show_menu(hwnd: HWND, muted: bool, hotkey: &str, startup: bool) -> Result
         };
         let filled = add(MF_ENABLED, CMD_TOGGLE, &format!("{toggle}\t{hotkey}"))
             .and_then(|_| add(MF_ENABLED, CMD_HOTKEY, "Change hotkey..."))
-            .and_then(|_| add(checked, CMD_STARTUP, "Start with Windows"))
+            .and_then(|_| add(checked(items.startup), CMD_STARTUP, "Start with Windows"))
+            .and_then(|_| AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null()))
+            .and_then(|_| add(enabled, CMD_UPDATE, update))
+            .and_then(|_| add(checked(items.auto_update), CMD_AUTO_UPDATE, "Check automatically"))
             .and_then(|_| AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null()))
             .and_then(|_| add(MF_ENABLED, CMD_QUIT, "Quit"));
         let mut at = POINT::default();

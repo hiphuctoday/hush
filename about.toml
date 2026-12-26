@@ -1,3 +1,3 @@
 # Licenses the app's dependencies may have. The release build fails on others.
 targets = ["x86_64-pc-windows-msvc"]
-accepted = ["MIT", "Apache-2.0"]
+accepted = ["MIT", "Apache-2.0", "Unicode-3.0"]

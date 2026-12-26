@@ -88,6 +88,7 @@ jobs:
           }
           # Uninstall while Hush runs and starts with Windows: both must be cleaned up.
           $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+          if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
           Set-ItemProperty $run Hush "`"$app\hush.exe`""
           $hush = Start-Process "$app\hush.exe" -PassThru
           Start-Sleep 3

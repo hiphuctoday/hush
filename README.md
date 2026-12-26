@@ -48,3 +48,7 @@ cargo test mutes_only -- --ignored
 ```
 
 The second command plays a very quiet tone for a moment and needs an audio device.
+
+## License
+
+[MIT](LICENSE)

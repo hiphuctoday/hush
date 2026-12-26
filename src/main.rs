@@ -43,9 +43,7 @@ thread_local! {
 
 impl App {
     fn hotkey_text(&self) -> String {
-        self.hotkey
-            .get()
-            .map_or("no hotkey".into(), |(key, _)| key.to_string())
+        self.hotkey.get().map_or("no hotkey".into(), |(key, _)| key.to_string())
     }
 
     /// Updates the icon from the real mute state, and returns that state.
@@ -56,13 +54,8 @@ impl App {
     }
 
     fn show(&self, muted: bool) {
-        let state = if muted {
-            "Valorant muted"
-        } else {
-            "Valorant not muted"
-        };
-        self.tray
-            .show(muted, &format!("Hush: {state} ({})", self.hotkey_text()));
+        let state = if muted { "Valorant muted" } else { "Valorant not muted" };
+        self.tray.show(muted, &format!("Hush: {state} ({})", self.hotkey_text()));
     }
 
     fn toggle(&self) {
@@ -73,13 +66,11 @@ impl App {
             }
             Ok(None) => {
                 self.show(false);
-                self.tray
-                    .notify("Valorant isn't playing any sound right now.");
+                self.tray.notify("Valorant isn't playing any sound right now.");
             }
             Err(e) => {
                 self.refresh();
-                self.tray
-                    .notify(&format!("Couldn't change the sound: {}", e.message()));
+                self.tray.notify(&format!("Couldn't change the sound: {}", e.message()));
             }
         }
     }
@@ -92,9 +83,7 @@ impl App {
         // Register the new key before releasing the old one, so a failure loses nothing.
         let id = old.map_or(1, |(_, id)| 3 - id);
         if new.register(self.hwnd, id).is_err() {
-            self.tray.notify(&format!(
-                "{new} is used by another program. Pick another key."
-            ));
+            self.tray.notify(&format!("{new} is used by another program. Pick another key."));
             return;
         }
         if let Some((_, old_id)) = old {
@@ -104,9 +93,7 @@ impl App {
         self.refresh();
         match config::save(new) {
             Ok(()) => self.tray.notify(&format!("Hotkey is now {new}.")),
-            Err(e) => self
-                .tray
-                .notify(&format!("{new} works now, but couldn't be saved: {e}")),
+            Err(e) => self.tray.notify(&format!("{new} works now, but couldn't be saved: {e}")),
         }
     }
 
@@ -117,14 +104,12 @@ impl App {
             Ok(tray::CMD_TOGGLE) => self.toggle(),
             Ok(tray::CMD_HOTKEY) => {
                 if let Err(e) = tray::open_picker(self.hwnd) {
-                    self.tray
-                        .notify(&format!("Couldn't open the window: {}", e.message()));
+                    self.tray.notify(&format!("Couldn't open the window: {}", e.message()));
                 }
             }
             Ok(tray::CMD_STARTUP) => {
                 if let Err(e) = config::set_starts_with_windows(!startup) {
-                    self.tray
-                        .notify(&format!("Couldn't change the setting: {}", e.message()));
+                    self.tray.notify(&format!("Couldn't change the setting: {}", e.message()));
                 }
             }
             Ok(tray::CMD_QUIT) => {
@@ -176,11 +161,7 @@ extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
         }
         true
     });
-    if handled {
-        LRESULT(0)
-    } else {
-        unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
-    }
+    if handled { LRESULT(0) } else { unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) } }
 }
 
 fn run() -> Result<()> {
@@ -234,9 +215,7 @@ fn run() -> Result<()> {
                 "{key} is used by another program. Right-click the Hush icon to pick another key."
             ));
         } else if loaded.is_err() {
-            app.tray.notify(&format!(
-                "The saved hotkey isn't valid, so Hush is using {key}."
-            ));
+            app.tray.notify(&format!("The saved hotkey isn't valid, so Hush is using {key}."));
         }
         APP.with(|cell| {
             let _ = cell.set(app);

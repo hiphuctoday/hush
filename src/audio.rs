@@ -77,9 +77,8 @@ fn all_sessions() -> Result<Vec<(u32, ISimpleAudioVolume)>> {
                 continue;
             };
             for j in 0..list.GetCount().unwrap_or(0) {
-                let Ok(control) = list
-                    .GetSession(j)
-                    .and_then(|s| s.cast::<IAudioSessionControl2>())
+                let Ok(control) =
+                    list.GetSession(j).and_then(|s| s.cast::<IAudioSessionControl2>())
                 else {
                     continue;
                 };
@@ -99,10 +98,8 @@ fn process_ids(exe: &str) -> Result<Vec<u32>> {
     let mut pids = Vec::new();
     unsafe {
         let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)?;
-        let mut entry = PROCESSENTRY32W {
-            dwSize: size_of::<PROCESSENTRY32W>() as u32,
-            ..Default::default()
-        };
+        let mut entry =
+            PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
         let mut more = Process32FirstW(snapshot, &mut entry).is_ok();
         while more {
             let name = &entry.szExeFile;
@@ -181,11 +178,7 @@ mod tests {
         let exe = dir.join(HELPER);
         std::fs::copy(std::env::current_exe().unwrap(), &exe).unwrap();
         let mut child = std::process::Command::new(&exe)
-            .args([
-                "--ignored",
-                "--exact",
-                "audio::tests::helper_plays_quiet_tone",
-            ])
+            .args(["--ignored", "--exact", "audio::tests::helper_plays_quiet_tone"])
             .env(HELPER_ENV, "1")
             .spawn()
             .unwrap();

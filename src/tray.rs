@@ -40,11 +40,7 @@ pub struct Tray {
 impl Tray {
     pub fn new(hwnd: HWND) -> Result<Self> {
         let size = unsafe { GetSystemMetrics(SM_CXSMICON) };
-        Ok(Self {
-            hwnd,
-            normal: draw_icon(size, false)?,
-            muted: draw_icon(size, true)?,
-        })
+        Ok(Self { hwnd, normal: draw_icon(size, false)?, muted: draw_icon(size, true)? })
     }
 
     fn data(&self) -> NOTIFYICONDATAW {
@@ -94,11 +90,7 @@ fn copy_text(buffer: &mut [u16], text: &str) {
 
 /// Shows the menu at the cursor and returns the chosen `CMD_*`, or 0.
 pub fn show_menu(hwnd: HWND, muted: bool, hotkey: &str, startup: bool) -> Result<i32> {
-    let toggle = if muted {
-        "Unmute Valorant"
-    } else {
-        "Mute Valorant"
-    };
+    let toggle = if muted { "Unmute Valorant" } else { "Mute Valorant" };
     let checked = if startup { MF_CHECKED } else { MF_UNCHECKED };
     unsafe {
         let menu = CreatePopupMenu()?;
@@ -244,10 +236,7 @@ extern "system" fn picker_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
         match msg {
             WM_KEYDOWN | WM_SYSKEYDOWN => {
                 let vk = wparam.0 as u16;
-                if [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN]
-                    .iter()
-                    .any(|k| k.0 == vk)
-                {
+                if [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN].iter().any(|k| k.0 == vk) {
                     return LRESULT(0);
                 }
                 if vk == VK_ESCAPE.0 {
@@ -279,12 +268,7 @@ extern "system" fn picker_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 SetBkMode(dc, TRANSPARENT);
                 SetTextColor(dc, COLORREF(0));
                 let mut text: Vec<u16> = PICKER_TEXT.with_borrow(|t| t.encode_utf16().collect());
-                DrawTextW(
-                    dc,
-                    &mut text,
-                    &mut area,
-                    DT_CENTER | DT_WORDBREAK | DT_NOPREFIX,
-                );
+                DrawTextW(dc, &mut text, &mut area, DT_CENTER | DT_WORDBREAK | DT_NOPREFIX);
                 SelectObject(dc, old);
                 let _ = EndPaint(hwnd, &paint);
                 LRESULT(0)

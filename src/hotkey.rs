@@ -19,12 +19,8 @@ const F8: u16 = 0x77;
 const F12: u16 = 0x7B;
 const F24: u16 = 0x87;
 
-const MODS: [(&str, HOT_KEY_MODIFIERS); 4] = [
-    ("Ctrl", MOD_CONTROL),
-    ("Alt", MOD_ALT),
-    ("Shift", MOD_SHIFT),
-    ("Win", MOD_WIN),
-];
+const MODS: [(&str, HOT_KEY_MODIFIERS); 4] =
+    [("Ctrl", MOD_CONTROL), ("Alt", MOD_ALT), ("Shift", MOD_SHIFT), ("Win", MOD_WIN)];
 
 /// Keys that don't type text, so they can be used on their own.
 const NAMED: [(&str, u16); 26] = [
@@ -74,10 +70,7 @@ impl Hotkey {
         if types_text && (mods & (MOD_CONTROL | MOD_ALT | MOD_WIN)).0 == 0 {
             return Err("Add Ctrl or Alt, or you couldn't type that key.");
         }
-        Ok(Self {
-            mods: mods.0 as u16,
-            vk,
-        })
+        Ok(Self { mods: mods.0 as u16, vk })
     }
 
     /// Registers the key. Fails if another program already uses it.
@@ -154,15 +147,7 @@ mod tests {
 
     #[test]
     fn round_trips() {
-        for text in [
-            "F8",
-            "F24",
-            "Ctrl+Alt+M",
-            "Ctrl+Shift+5",
-            "Pause",
-            "Alt+Num0",
-            "Win+Home",
-        ] {
+        for text in ["F8", "F24", "Ctrl+Alt+M", "Ctrl+Shift+5", "Pause", "Alt+Num0", "Win+Home"] {
             let key: Hotkey = text.parse().unwrap();
             assert_eq!(key.to_string(), text);
             assert_eq!(Hotkey::unpack(key.pack()), Ok(key));
@@ -178,9 +163,9 @@ mod tests {
 
     #[test]
     fn rejects_bad_keys() {
-        for text in [
-            "", "F0", "F12", "Ctrl+F12", "F25", "M", "Shift+M", "5", "Foo+F8", "Ctrl+", "é",
-        ] {
+        for text in
+            ["", "F0", "F12", "Ctrl+F12", "F25", "M", "Shift+M", "5", "Foo+F8", "Ctrl+", "é"]
+        {
             assert!(text.parse::<Hotkey>().is_err(), "{text} was accepted");
         }
     }

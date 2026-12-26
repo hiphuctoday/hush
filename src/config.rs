@@ -13,11 +13,7 @@ const RUN_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
 const RUN_VALUE: PCWSTR = w!("Hush");
 
 fn path() -> Option<PathBuf> {
-    Some(
-        PathBuf::from(env::var_os("APPDATA")?)
-            .join("Hush")
-            .join("config.txt"),
-    )
+    Some(PathBuf::from(env::var_os("APPDATA")?).join("Hush").join("config.txt"))
 }
 
 /// The saved hotkey, or F8 if none is saved. `Err` means the file has a bad value.
@@ -93,10 +89,7 @@ mod tests {
 
     #[test]
     fn reads_hotkey() {
-        assert_eq!(
-            parse("hotkey=Ctrl+Alt+M\r\n").unwrap().to_string(),
-            "Ctrl+Alt+M"
-        );
+        assert_eq!(parse("hotkey=Ctrl+Alt+M\r\n").unwrap().to_string(), "Ctrl+Alt+M");
         assert_eq!(parse("other=1\nhotkey = F9").unwrap().to_string(), "F9");
     }
 

@@ -4,15 +4,19 @@ Press **F8** to mute Valorant. Press it again to unmute. Other apps, such as Dis
 
 Valorant's in-game voice chat is muted too, because it comes from the same app.
 
-## Install
+## Download
 
-Needs Windows 10 or 11 and [Rust](https://rustup.rs).
+Get **Hush-Setup** from the
+[latest release](https://github.com/hiphuctoday/hush/releases/latest).
+It needs 64-bit Windows 10 or 11, and no administrator rights.
 
-```
-cargo build --release
-```
+The installer isn't code-signed, so Windows may say it "protected your PC". To
+continue, click **More info**, then **Run anyway**. You can compare the file
+with the SHA-256 checksum published next to it.
 
-Copy `target\release\hush.exe` to a permanent folder and run it. Hush has no main window, only an icon in the taskbar tray: green when Valorant has sound, red when it is muted.
+## Use
+
+Hush has no main window, only an icon in the taskbar tray: green when Valorant has sound, red when it is muted.
 
 Click the icon to:
 
@@ -40,15 +44,20 @@ Hush uses the same per-app mute as the Windows volume mixer. It does not open th
 - **The key does nothing in game.** Try another key, then try Windowed Fullscreen in Valorant's video settings.
 - **"Used by another program".** Another app has that key. Pick a different one.
 
-## Tests
+## Build
+
+Needs [Rust](https://rustup.rs) 1.88 or newer.
 
 ```
+cargo build --release              # creates target\release\hush.exe
 cargo test
-cargo test mutes_only -- --ignored
+cargo test mutes_only -- --ignored # plays a very quiet tone on this PC
 ```
 
-The second command plays a very quiet tone for a moment and needs an audio device.
+To publish a release, set the version in `Cargo.toml`, commit, and push a tag
+such as `v0.1.0`. GitHub Actions then builds the installer and publishes it.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The libraries it uses have their own licenses, listed in
+`THIRD-PARTY-LICENSES.html` next to the installed app.

@@ -1,0 +1,50 @@
+# Hush
+
+Press **F8** to mute Valorant. Press it again to unmute. Other apps, such as Discord, keep their sound.
+
+Valorant's in-game voice chat is muted too, because it comes from the same app.
+
+## Install
+
+Needs Windows 10 or 11 and [Rust](https://rustup.rs).
+
+```
+cargo build --release
+```
+
+Copy `target\release\hush.exe` to a permanent folder and run it. Hush has no main window, only an icon in the taskbar tray: green when Valorant has sound, red when it is muted.
+
+Click the icon to:
+
+- mute or unmute
+- change the hotkey
+- start Hush with Windows
+- quit (this also unmutes Valorant if Hush muted it)
+
+While Hush runs, other programs don't receive the hotkey, so pick a key you don't use in game. The key is saved in `%APPDATA%\Hush\config.txt`.
+
+## Is it allowed by Riot?
+
+Riot has not approved Hush, so use it at your own risk. The risk looks low, but it isn't zero.
+
+- Riot's [third-party app page](https://support.riotgames.com/en-us/valorant/account/third-party-applications) objects to apps that harm competitive integrity, such as those that reveal hidden information or play for you. Hush does neither.
+- The [Terms of Service](https://www.riotgames.com/en/terms-of-service) (section 7.1) also ban unauthorized third-party programs that interact with Riot's services "in any way". That wording is very broad.
+
+To be certain, ask Riot Player Support.
+
+Hush uses the same per-app mute as the Windows volume mixer. It does not open the game's process, read its memory, draw over it, send input, use a keyboard hook, need administrator rights, or use the network. Please keep it that way when changing the code.
+
+## Troubleshooting
+
+- **Valorant is silent when it starts.** It was closed while muted, and Windows remembered that. Press the hotkey once the game is playing sound.
+- **The key does nothing in game.** Try another key, then try Windowed Fullscreen in Valorant's video settings.
+- **"Used by another program".** Another app has that key. Pick a different one.
+
+## Tests
+
+```
+cargo test
+cargo test mutes_only -- --ignored
+```
+
+The second command plays a very quiet tone for a moment and needs an audio device.
